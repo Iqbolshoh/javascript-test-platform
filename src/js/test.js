@@ -11,21 +11,18 @@ document.addEventListener("DOMContentLoaded", () => {
   let timer;
   let timeLeft = 15;
 
-  function escapeHTML(str) {
-    const div = document.createElement("div");
-    div.textContent = str;
-    return div.innerHTML;
-  }
-
   async function loadLessons() {
     try {
       const response = await fetch("./src/json/data.json");
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
       lessons = await response.json();
-      resetGame();
       gameCard.classList.remove("d-none");
-      loadQuestion();
+      resetGame();
     } catch (error) {
       console.error("Error:", error);
+      gameCard.classList.remove("d-none");
+      quizContainer.textContent =
+        "Could not load the questions. Serve the folder over HTTP (see README).";
     }
   }
 
@@ -33,21 +30,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function loadQuestion() {
     if (currentIndex >= lessons.length) {
-      showResult(
-        "🎉 Excellent result!",
-        `All questions completed! Total score: ${totalScore}`,
-        "success",
-        resetGame
-      );
+      clearInterval(timer);
+      isProcessing = true;
+      Swal.fire({
+        title: "🎉 Excellent result!",
+        text: `All questions completed! Total score: ${totalScore}`,
+        icon: "success",
+        confirmButtonText: "Play again",
+        backdrop: false,
+        position: "top",
+      }).then(resetGame);
       return;
     }
 
     const currentLesson = lessons[currentIndex];
-    const quizText = `${currentIndex + 1}) ${capitalize(
-      escapeHTML(currentLesson.question)
+    quizContainer.textContent = `${currentIndex + 1}) ${capitalize(
+      currentLesson.question
     )}`;
-
-    quizContainer.innerHTML = quizText;
     updateTimerDisplay();
     generateOptions(currentLesson);
     startTimer();
@@ -63,19 +62,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
     options = shuffle(options);
 
-    optionsContainer.innerHTML = options
-      .map(
-        (option) =>
-          `<button class="btn btn-outline-primary" onclick="checkAnswer(\`${escapeHTML(
-            option
-          )}\`, \`${escapeHTML(currentLesson["option-1"])}\`)">${escapeHTML(
-            option
-          )}</button>`
-      )
-      .join("");
+    optionsContainer.replaceChildren(
+      ...options.map((option) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn btn-outline-primary";
+        button.textContent = option;
+        button.addEventListener("click", () =>
+          checkAnswer(option, currentLesson["option-1"])
+        );
+        return button;
+      })
+    );
   }
 
-  window.checkAnswer = function (selected, correctAnswer) {
+  function checkAnswer(selected, correctAnswer) {
     if (isProcessing) return;
     isProcessing = true;
 
@@ -109,7 +110,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
       }
     }
-  };
+  }
 
   function resetGame() {
     clearInterval(timer);
@@ -156,8 +157,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (timeLeft <= 0) {
         clearInterval(timer);
+        isProcessing = true;
         showResult("⏳ Time's up!", "Loading next question...", "info", () => {
           currentIndex++;
+          isProcessing = false;
           loadQuestion();
         });
       }
