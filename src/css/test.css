@@ -106,9 +106,15 @@ body::before {
   border-radius: 30px;
   margin-bottom: 1.5rem;
   display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.4rem 1.2rem;
   transition: transform var(--transition-speed);
+}
+
+.status-item {
+  white-space: nowrap;
 }
 
 .quiz-timer:hover {
