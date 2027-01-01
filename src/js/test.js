@@ -174,10 +174,22 @@ document.addEventListener("DOMContentLoaded", () => {
     const totalQuestions = lessons.length;
     const livesLeft = "❤️".repeat(3 - mistakeCount) + "🖤".repeat(mistakeCount);
 
-    document.getElementById("status-bar").innerHTML =
-      `⏰ Time: ${minutes}:${seconds.toString().padStart(2, "0")} | ` +
-      `📘 Question ${currentIndex + 1}/${totalQuestions} | ` +
-      `⭐ Score: ${totalScore} | ` +
-      `<span id="lives">${livesLeft}</span>`;
+    const parts = [
+      `⏰ ${minutes}:${seconds.toString().padStart(2, "0")}`,
+      `📘 ${currentIndex + 1}/${totalQuestions}`,
+      `⭐ ${totalScore}`,
+      livesLeft,
+    ];
+    const titles = ["Time left", "Question", "Score", "Lives"];
+
+    document.getElementById("status-bar").replaceChildren(
+      ...parts.map((text, i) => {
+        const item = document.createElement("span");
+        item.className = "status-item";
+        item.title = titles[i];
+        item.textContent = text;
+        return item;
+      })
+    );
   }
 });
